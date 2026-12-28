@@ -1,0 +1,185 @@
+Version 3.3.0 (28 Dec 2026)
+
+  Computational improvements
+
+  * Move the shared Theta state recursion for estimation, forecasting
+    and simulation to C. Keep the public interfaces and use R's random
+    number generator in the same order as in 3.2.0.
+  * Retain the R implementation in the test suite to check fitted values,
+    terminal states, simulated paths and random number generation.
+  * Source installations now require a C toolchain. A compatible binary
+    package can be installed without compiling locally.
+
+  Bootstrap aggregation and prediction intervals
+
+  * Add bs_method to bagged Theta models and their tidyverts interfaces.
+    On positive series, "auto" uses log resampling for multiplicative
+    seasonal adjustment and "log" always uses it. "default" calls
+    bld.mbb.bootstrap directly. Centre the log series at its mean to avoid
+    a second power transformation. Add an AirPassengers example.
+  * Simulate all bagged components with the innovation standard deviation
+    of the original fit, retaining each component's own fitted parameters.
+  * Estimate the simulation standard deviation from all one-step errors
+    for STM and OTM. DSTM and DOTM still start at observation three.
+
+  Numerical robustness
+
+  * Switch from multiplicative to additive seasonal adjustment for
+    non-positive working data or non-finite seasonal factors or factors
+    below 0.01. Check each bootstrap history independently.
+  * Require more than two complete cycles when STL adjustment is
+    applied. Report the minimum number of observations for the series
+    frequency. Classical decomposition still accepts two cycles.
+  * Count a zero observation paired with a zero forecast as zero
+    symmetric absolute percentage error in errorMetric() and
+    rolling-origin evaluation. Preserve the handling of missing values.
+  * Return NA for unavailable Terasvirta and Shapiro-Wilk diagnostics
+    without interrupting otherwise feasible fits. Keep sample size
+    checks for estimation, innovation simulation and model selection.
+  * Use the analytical Theta solution for exactly constant responses
+    without regressors. Skip automatic Box-Cox selection, optimisation,
+    resampling and simulation. Forecasts and interval endpoints equal
+    the observed constant. The free coefficients are conventional.
+  * For these fits, return NA for the Gaussian log likelihood and
+    information criteria. auto.theta() reports "constant" without
+    ranking candidates. The tidyverts interfaces use point masses.
+
+  Documentation and examples
+
+  * Refresh the package overview, installation guide and DESCRIPTION.
+  * Rename forecast-workflow to getting-started and illustrate automatic
+    selection, Box-Cox transformation and bagged mean and median forecasts.
+  * Add forecast-integration with residual diagnostics, comparisons with
+    ETS and ARIMA, graphical forecasts and rolling-origin evaluation.
+  * Show selection by key with TD_auto_theta() in the tidyverts vignette
+    and link all three guides from the README.
+
+Version 3.2.0 (17 Dec 2026)
+
+  * Add auto.theta() to select between DSTM and DOTM by AICc by default.
+    Allow custom candidate sets, AIC or BIC, and a shared Box-Cox power.
+  * For mixed static and dynamic sets, compare approximate scores on
+    observations 3 to N without changing estimation or logLik().
+  * Retry non-converged fits with up to 5,000 iterations by default.
+    Report candidate scores and convergence and simulate intervals
+    only for the selected model.
+  * Add TD_auto_theta() for automatic selection per tsibble key. Show
+    the winner and its selection score in glance() and all candidates
+    in report(). Repeat selection when refitting on new observations.
+
+Version 3.1.0 (17 Dec 2026)
+
+  Tidyverts interface
+  * Add TD_stm(), TD_otm(), TD_dstm() and TD_dotm() for tsibbles via
+    fabletools, with formula regressors and predictive distributions.
+    Estimate variance from 10,000 paths on the fitting scale after
+    restoring seasonality. Use the predictive median to recover the
+    traditional Box-Cox point forecast.
+  * Add TD_bagged_stm(), TD_bagged_otm(), TD_bagged_dstm() and
+    TD_bagged_dotm(). Pool equal numbers of original-scale paths from
+    each history for empirical forecasts. Select one history per generated
+    trajectory. With one history use the individual TD_* distribution.
+  * Report component estimates in tidy() and ensemble convergence in
+    glance(). Illustrate forecast errors and prediction intervals in the
+    help examples and add a tidyverts vignette.
+
+  Estimation and simulation
+  * With lambda = "auto", select a Box-Cox power in [0, 1] and use zero
+    for estimates below 0.01. In bagged models, select it once on the
+    original training series and reuse it for all bootstrap fits.
+  * Share theta_ssm() across fitting, forecasting and simulation in twoTL().
+    Keep static trends fixed and update dynamic slopes using the previous
+    mean when simulating future paths.
+  * Fix theta at exactly 2 in STM and DSTM, including bagged variants.
+    Optimise only the initial level, smoothing parameter and any regressors.
+  * Initialise the default level on the Box-Cox scale when applicable.
+    Return fitted values, residuals and simulation variance on the original
+    scale. Expose the median for individual models. Warn on negative
+    Box-Cox powers and reject them in TD_*.
+  * Check for two complete cycles before seasonal decomposition.
+  * Pass control options to optim() in individual and bagged models.
+    Retain optimiser defaults without automatic retries. Report evaluation
+    counts and optimiser messages alongside convergence codes. Show
+    nonzero codes in printed summaries.
+
+  Bagging
+  * Share fitting and simulation routines across both interfaces.
+    Forward bs_bootstrap to the block bootstrap and pool at least
+    10,000 paths. Return component diagnostics in $bootstrap and pooled
+    variance in $variance.
+
+  Model evaluation
+  * Add S3 methods for forecasting, accuracy, simulation, likelihood and
+    tidy summaries, plus a vignette on evaluation using held-out data.
+  * Use conditional likelihood for information criteria. Exclude fixed
+    theta from the parameter count and retain n observations for static
+    models and n - 2 for dynamic models.
+  * Evaluate intervals against held-out observations and scale MSIS using
+    seasonal differences from the training series.
+  * Group M3 examples and benchmarks by period and use each series' own
+    forecast horizon. Give each forecast date equal weight. Clarify
+    parameter choices, convergence checks and bootstrap settings.
+
+  Dependencies
+  * Require R >= 4.1.0 and forecast >= 9.0.1. Import dependencies
+    explicitly and remove the foreach dependency. Scripts that call
+    forecast, tseries or foreach functions directly must attach the
+    corresponding package or qualify the calls.
+
+  Earlier fixes in the 3.0 series
+  * 3.0.4 (30 Oct 2026) Correct regressor parameters in STM and DSTM.
+    Thanks to jdclarke5.
+  * 3.0.3 (15 Jun 2026) Suppress the residual non-normality alert.
+  * 3.0.2 (07 Oct 2025) Disable xreg in bagged models because
+    bld.mbb.bootstrap() does not handle regressors.
+  * 3.0.1 (12 Sep 2025) Fix handling of a single regressor.
+
+Version 3.0 (20 may 2025)
+  * included MSIS and ACD metrics for prediction interval evaluation
+  * included unit tests for the package
+  * included bagged functions
+  * included bagging
+  * included BoxCox transformation
+  * included STL decomposition for seasonal time series
+  * included option for check unit root before seasonal test
+  * fixed problem with reverse depends
+
+Version 2.6 (11 Nov 2022)
+	* fixed a problem in BugReports
+	* included github page
+	* fixed a problem for h=1
+
+Version 2.5 (17 Jun 2020)
+	* fixed a problem in groe() function
+
+Version 2.4 (17 Feb 2019)
+	* included regressive variables
+
+Version 2.3 (31 May 2016)
+	* plot.thetaModel() improved;
+
+Version 2.2 (25 May 2016)
+   * fixed a problem in stheta() function when s=F (Thanks Oleh Komashko);
+   * fixed a problem in otm() function with par_ini argument different of default;
+   * fixed a problem in seasonal decomposition when part of the seasonal part is zero close;
+   * included the additive seasonal decomposition option;
+   * included the opt.method argument for several funcions;
+   * included the statistical tests Shapiro-Wilk and Teraesvirta Neural Network for
+   normality and linear 'mean' assumptions, respectively;
+
+Version 2.1 (07 Mar 2016)
+   * improved documentation;
+   * fixed a problem with thetaModel class;
+
+Version 2.0 (29 Feb 2016)
+   * included the models: dotm, dstm, otm, stm, stheta, expSmoot;
+   * included the class thetaModel;
+   * included S3 functions: plot.thetaModel, print.thetaModel, summary.thetaModel;
+   * the old otm() function was renamed to otm.arxiv();
+   * the thetaM() function was replaced by stheta() for equivalence with IJF paper;
+
+Version 1.1 (31 Jul 2015)
+   * NAMESPACE updated;
+   * otm() updated;
+
+Version 1.0 (15 Apr 2015)
